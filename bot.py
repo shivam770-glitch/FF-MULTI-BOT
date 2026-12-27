@@ -1,4 +1,5 @@
 import os
+import time
 import aiohttp
 from aiohttp import web
 import discord
@@ -71,7 +72,6 @@ async def get_info(ctx, uid: str = None):
                 signature = social.get("signature", "No Signature")
                 guild_name = guild.get("guildName", "No Guild")
 
-                # Timestamps ko Discord ke readable format mein convert karna
                 create_at = player.get("createAt")
                 last_login = player.get("lastLoginAt")
                 created_str = f"<t:{create_at}:D>" if create_at else "N/A"
@@ -111,12 +111,10 @@ async def get_info(ctx, uid: str = None):
                     inline=False
                 )
 
-                # Profile Card Image lagana
-                profile_card = data.get("profile_card_url")
-                if profile_card:
-                    embed.set_image(url=f"{BASE_URL}{profile_card}")
-
-                embed.set_footer(text=f"Version: {player.get('releaseVersion', 'N/A')} • Outfit dekhne ke liye: !outfit {uid}")
+                # Worker se seedha clean /profile image lega (cache-buster ke saath)
+                ts = int(time.time())
+                embed.set_image(url=f"{BASE_URL}/profile?uid={uid}&t={ts}")
+                embed.set_footer(text=f"Version: {player.get('releaseVersion', 'N/A')} • Outfit: !outfit {uid}")
 
                 await wait_msg.edit(content=None, embed=embed)
 
@@ -129,11 +127,12 @@ async def get_outfit(ctx, uid: str = None):
         await ctx.send("Kripya sahi UID likhein. Example: `!outfit 9587771520`")
         return
 
+    ts = int(time.time())
     embed = discord.Embed(
         title=f"👕 Outfit Card - {uid}",
         color=discord.Color.purple()
     )
-    embed.set_image(url=f"{BASE_URL}/outfit?uid={uid}")
+    embed.set_image(url=f"{BASE_URL}/outfit?uid={uid}&t={ts}")
     await ctx.send(embed=embed)
 
 if not BOT_TOKEN:
